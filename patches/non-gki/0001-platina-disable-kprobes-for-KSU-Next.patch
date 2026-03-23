@@ -1,0 +1,13 @@
+This patch is intentionally a placeholder.
+
+Purpose:
+- For non-GKI Mi 8 Lite/platina ports using SuSFS guidance, disable KernelSU kprobe codepaths
+  if the upstream KernelSU-Next tree still enables them by default for this source tree.
+
+Expected manual refresh:
+- Generate a real diff against the vendored `KernelSU/` tree after fetching sources.
+- Replace `#ifdef CONFIG_KPROBES` style guards with the exact local policy you intend to use.
+
+Why not commit a blind diff here?
+- This repository does not vendor the upstream kernel or KernelSU tree yet, and a guessed patch would
+  be more dangerous than an explicit placeholder.
