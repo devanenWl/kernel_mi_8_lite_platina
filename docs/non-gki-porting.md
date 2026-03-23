@@ -1,36 +1,64 @@
 # Non-GKI porting notes for Mi 8 Lite (`platina`)
 
-## Why this document exists
+## What the upstream trees say
 
-Mi 8 Lite uses an old SDM660 non-GKI kernel family. KernelSU-Next supports old kernels, but on a 4.4 tree you should still expect device-specific work before the result is truly bootable.
+From the currently referenced `lineage-20` sources:
 
-## Assumptions captured by this repo
+- the kernel tree contains `arch/arm64/configs/vendor/sdm660-perf_defconfig`
+- the device tree `BoardConfig.mk` appends `vendor/xiaomi/platina.config`
+- the kernel tree contains `arch/arm64/configs/vendor/xiaomi/platina.config`
 
-- Base kernel tree: `LineageOS/android_kernel_xiaomi_sdm660`
-- Device tree: `LineageOS/android_device_xiaomi_platina`
-- Device branch baseline: `lineage-20`
-- Device-side appended kernel config: `arch/arm64/configs/vendor/xiaomi/platina.config`
-- Build target: `Image.gz-dtb`
+That means the default scripted config flow in this repo is:
 
-## Required review items after fetching sources
+1. build `vendor/sdm660-perf_defconfig`
+2. merge `vendor/xiaomi/platina.config`
+3. append KernelSU-Next / SuSFS config toggles
 
-1. Confirm the base defconfig used by the kernel tree really is `vendor/sdm660-perf_defconfig`.
-2. Confirm `arch/arm64/configs/vendor/xiaomi/platina.config` exists and is merged into the final build.
-3. Inspect `fs/exec.c`, `fs/open.c`, `fs/read_write.c`, and `fs/stat.c` for the exact hook points expected by your chosen KernelSU-Next revision.
-4. Inspect `fs/namespace.c` and backport `path_umount` if not present.
-5. Inspect whether KPROBES works reliably on this specific tree; if not, force a manual/non-kprobe path.
-6. Re-check whether the SuSFS release tag you selected still ships a `50_add_susfs_in_kernel-4.4.patch` file.
+## KernelSU-Next integration model used here
 
-## Suggested working policy for platina
+For non-GKI trees this repo now mirrors the official KernelSU-Next setup model instead of copying files arbitrarily:
 
-For safety on a 4.4 non-GKI Qualcomm tree:
+- vendor `KernelSU-Next` into the kernel root as `KernelSU-Next/`
+- add `obj-$(CONFIG_KSU) += kernelsu/` to `drivers/Makefile`
+- add `source "drivers/kernelsu/Kconfig"` to `drivers/Kconfig`
+- point `drivers/kernelsu` to `../KernelSU-Next/kernel`
 
-- start with **kprobes disabled**
-- enable `CONFIG_KSU=y`
-- enable `CONFIG_KSU_SUSFS=y`
-- prefer manual compatibility work over assuming automatic hooks will boot
-- verify overlayfs/module features one by one after first boot
+This is closer to the upstream `kernel/setup.sh` behavior and makes later rebases much easier.
 
-## Flashing strategy
+## SuSFS split you must keep straight
 
-Use `AnyKernel3` first for iteration. Only switch to stock `boot.img` repacking if you identify a device-specific packaging issue.
+There are two different upstreams involved:
+
+1. `Star-Seven/susfs4ksu`
+   - kernel patches
+   - helper source files under `kernel_patches/`
+2. `sidex15/susfs4ksu-module`
+   - flashable KernelSU module / userspace helpers
+   - **not** the kernel patch set
+
+If the kernel builds but the userspace helper is missing, fetch/package the sidex15 module separately. If the module flashes but the kernel lacks SuSFS, the module will not provide hiding.
+
+This repo already defaults KernelSU-Next to the `legacy_susfs` branch because it carries in-tree SuSFS support.
+
+## Current risk for Mi 8 Lite
+
+The public SuSFS branch currently used by this repo ships a canned kernel patch for **4.14**, not for **4.19**. For `platina` on the current `lineage-20` base, that means the automation can still do useful setup work, but you should expect at least one manual backport step:
+
+- adapt the SuSFS patch hunks to the 4.19 `sdm660` kernel
+- review `fs/namespace.c` / `path_umount`
+- re-check whether `CONFIG_KPROBES=n` is required for your selected KernelSU-Next revision
+- inspect API drift in `task_struct`, creds, and any Android KABI additions assumed by the patch
+
+## Recommended bring-up order
+
+1. fetch the upstream trees with `./scripts/fetch_sources.sh`
+2. apply KernelSU-Next + SuSFS with `./scripts/apply_kernelsu_next_susfs.sh`
+3. inspect any failed `patch` hunks manually
+4. build the kernel with `./scripts/build_kernel.sh`
+5. package with `./scripts/package_anykernel3.sh`
+6. package the userspace helper/module with `./scripts/package_susfs_module.sh`
+7. flash the kernel ZIP first, then install the sidex15 module from KernelSU Manager
+
+## Flashing policy
+
+Use AnyKernel3 first for iteration, because it keeps the device-specific boot image handling in one place. Only switch to direct boot image repacking when you have a confirmed-working kernel artifact.

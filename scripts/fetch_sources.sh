@@ -8,10 +8,12 @@ require_cmd git
 ensure_dir "$WORKSPACE_ROOT"
 ensure_dir "$OUT_ROOT"
 
-clone_or_update "$KERNEL_REPO" "$KERNEL_ROOT" "$KERNEL_BRANCH"
-clone_or_update "$DEVICE_TREE_REPO" "$DEVICE_TREE_ROOT" "$DEVICE_TREE_BRANCH"
-clone_or_update "$ANYKERNEL3_REPO" "$ANYKERNEL3_ROOT" "$ANYKERNEL3_BRANCH"
-clone_or_update "$KERNELSU_NEXT_REPO" "$WORKSPACE_ROOT/KernelSU-Next" "$KERNELSU_NEXT_BRANCH"
-clone_or_update "$SUSFS_REPO" "$SUSFS_ROOT" "$SUSFS_REF"
+fetch_repo "$KERNEL_REPO" "$KERNEL_ROOT" "$KERNEL_BRANCH"
+fetch_repo "$DEVICE_TREE_REPO" "$DEVICE_TREE_ROOT" "$DEVICE_TREE_BRANCH"
+fetch_repo "$DEVICE_COMMON_REPO" "$DEVICE_COMMON_ROOT" "$DEVICE_COMMON_BRANCH"
+fetch_repo "$ANYKERNEL3_REPO" "$ANYKERNEL3_ROOT" "$ANYKERNEL3_BRANCH"
+fetch_repo "$KERNELSU_NEXT_REPO" "$KERNELSU_NEXT_MIRROR_ROOT" "$KERNELSU_NEXT_BRANCH"
+fetch_repo "$SUSFS_KERNEL_REPO" "$SUSFS_KERNEL_ROOT" "$SUSFS_KERNEL_REF"
+fetch_repo "$SUSFS_MODULE_REPO" "$SUSFS_MODULE_ROOT" "$SUSFS_MODULE_REF"
 
-msg "Sources fetched successfully."
+msg "Fetched kernel source, device trees, KernelSU-Next, SuSFS kernel patches, SuSFS module, and AnyKernel3."
