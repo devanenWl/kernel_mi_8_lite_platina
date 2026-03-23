@@ -1,0 +1,10 @@
+This patch is intentionally a placeholder.
+
+Purpose:
+- Backport `path_umount` into `fs/namespace.c` for pre-5.9 kernels, as required for reliable module
+  unmount behavior on old non-GKI kernels.
+
+Expected manual refresh:
+- After fetching the real LineageOS kernel source, create a proper unified diff patch targeting the
+  exact `fs/namespace.c` in that tree.
+- Use `docs/non-gki-porting.md` as the reference checklist.
